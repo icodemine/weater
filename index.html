@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div id="ptr-indicator" class="ptr-indicator"></div>
+        <header>
+            <h1>Weather</h1>
+            <div class="controls">
+                <button id="settings-btn" class="btn-sm" title="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+            </div>
+        </header>
+
+        <div class="search-box">
+            <form id="weather-form">
+                <div class="input-wrapper">
+                    <input type="text" id="city-input" placeholder="Search city..." required>
+                    <button type="button" id="clear-btn" class="clear-btn hidden" aria-label="Clear search">×</button>
+                </div>
+                <button type="submit">Search</button>
+            </form>
+            <button id="location-btn" title="Use My Location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
+            <button id="map-btn" title="Select on Map"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg></button>
+        </div>
+
+        <div id="favorites-bar" class="favorites hidden"></div>
+
+        <div id="map-container" class="map-container hidden">
+            <div id="map-view" class="map-view"></div>
+            <button id="map-center-btn" class="map-center-btn" title="Center Map"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="22" y1="12" x2="18" y2="12"></line><line x1="6" y1="12" x2="2" y2="12"></line><line x1="12" y1="6" x2="12" y2="2"></line><line x1="12" y1="22" x2="12" y2="18"></line></svg></button>
+        </div>
+
+        <div id="error-message" class="error hidden"></div>
+        <div id="loading" class="loading hidden">Loading weather data...</div>
+
+        <main id="weather-info" class="weather-info hidden">
+            <div id="weather-alert" class="weather-alert hidden"></div>
+            <div class="current-weather">
+                <div class="city-header">
+                    <div class="city-info">
+                        <h2 id="city-name"></h2>
+                        <p id="local-time"></p>
+                    </div>
+                    <div class="header-actions">
+                        <button id="share-btn" class="share-btn" title="Share Weather"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></button>
+                        <button id="fav-btn" class="fav-btn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></button>
+                    </div>
+                </div>
+                <div class="main-temp">
+                    <img id="weather-icon" src="" alt="Weather Icon">
+                    <p id="temperature"></p>
+                </div>
+                <p id="description"></p>
+                <div class="details-grid">
+                    <div class="detail"><span>Feels Like</span><span id="feels-like"></span></div>
+                    <div class="detail"><span>Humidity</span><span id="humidity"></span></div>
+                    <div class="detail"><span>Wind</span><div class="wind-group"><span id="wind-speed"></span> <span id="wind-dir" class="wind-arrow" title="Wind Direction">↑</span></div></div>
+                    <div class="detail"><span>Visibility</span><span id="visibility"></span></div>
+                    <div class="detail"><span>Pressure</span><span id="pressure"></span></div>
+                    <div class="detail"><span>Cloud Cover</span><span id="cloud-cover"></span></div>
+                    <div class="detail"><span>AQI</span><span id="aqi"></span></div>
+                    <div class="detail"><span>UV Index</span><span id="uv-index"></span></div>
+                    <div class="detail"><span>Sunrise</span><span id="sunrise"></span></div>
+                    <div class="detail"><span>Sunset</span><span id="sunset"></span></div>
+                </div>
+            </div>
+
+            <div class="forecast-section">
+                <h3>Sun & Moon</h3>
+                <div class="sun-chart-container">
+                    <canvas id="sun-chart"></canvas>
+                    <div id="sun-labels" class="sun-labels"></div>
+                </div>
+                <div class="moon-phase-container">
+                    <canvas id="moon-chart" width="60" height="60"></canvas>
+                    <div class="moon-info">
+                        <span id="moon-phase-name"></span>
+                        <span id="moon-illumination"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="forecast-section">
+                <h3>Hourly Forecast (24h)</h3>
+                <div id="hourly-forecast" class="hourly-scroll"></div>
+            </div>
+
+            <div class="forecast-section">
+                <h3>7-Day Forecast</h3>
+                <div id="daily-forecast" class="daily-list"></div>
+            </div>
+
+            <div class="forecast-section">
+                <h3>Precipitation Probability</h3>
+                <div class="chart-container">
+                    <canvas id="precip-chart"></canvas>
+                    <div id="chart-loader" class="chart-loader hidden">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="forecast-section">
+                <h3>AQI Forecast (24h)</h3>
+                <div class="chart-container">
+                    <canvas id="aqi-chart"></canvas>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2024 Weather App | Data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
+        </footer>
+
+        <div id="settings-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Settings</h2>
+                    <button id="close-settings-btn" class="close-modal">&times;</button>
+                </div>
+                <div class="settings-list">
+                    <div class="setting-item">
+                        <span>Temperature Unit</span>
+                        <button id="unit-toggle" class="btn-sm">°C</button>
+                    </div>
+                    <div class="setting-item">
+                        <span>Theme</span>
+                        <button id="theme-toggle" class="btn-sm" aria-label="Toggle Theme"><img src="https://openweathermap.org/img/wn/01n.png" alt="Dark Mode"></button>
+                    </div>
+                    <div class="setting-item">
+                        <span>Notifications</span>
+                        <button id="notif-btn" class="btn-sm hidden" title="Enable Notifications">Enable</button>
+                    </div>
+                    <div class="setting-item">
+                        <span>Install App</span>
+                        <button id="install-btn" class="btn-sm hidden" title="Install App">Install</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
